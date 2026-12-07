@@ -12,5 +12,4 @@ export default class DriverSettings extends Component<IDriverSettingsAttrs> {
     view(): Mithril.Children;
     field(driver: DriverInfo, key: string, field: DriverField): Mithril.Children;
     options(driver: string, key: string, options: DriverField['options']): Record<string, string>;
-    aiFields(): Mithril.Children;
 }

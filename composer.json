@@ -1,15 +1,13 @@
 {
     "name": "fof/translate",
-    "description": "Click-to-translate for posts, discussion titles and polls, with DeepL, OpenAI, Claude and Ollama drivers.",
+    "description": "Click-to-translate for posts, discussion titles and polls, with DeepL, Google, and any AI provider through Flarum's AI extension.",
     "keywords": [
         "flarum",
         "translate",
         "translation",
         "deepl",
-        "openai",
-        "claude",
-        "ollama",
-        "i18n"
+        "i18n",
+        "ai"
     ],
     "type": "flarum-extension",
     "license": "MIT",
@@ -26,11 +24,9 @@
         }
     ],
     "require": {
-        "flarum/core": "^2.0",
+        "flarum/core": "^2.1.0-beta.3",
         "nitotm/efficient-language-detector": "^3.2",
         "deeplcom/deepl-php": "^1.20",
-        "openai-php/client": "^0.21",
-        "anthropic-ai/sdk": "^1.3",
         "stichoza/google-translate-php": "^5.3.5"
     },
     "conflict": {
@@ -58,6 +54,7 @@
                 "color": "#fff"
             },
             "optional-dependencies": [
+                "flarum/ai",
                 "fof/polls",
                 "flarum/gdpr",
                 "flarum/audit"
@@ -115,12 +112,13 @@
         "clear-cache:phpstan": "Clear the PHPStan result cache"
     },
     "require-dev": {
-        "flarum/testing": "^2.0",
+        "flarum/testing": "^2.1.0-beta.3",
         "fof/polls": "^3.0",
-        "flarum/phpstan": "^2.0",
-        "flarum/gdpr": "^2.0",
-        "flarum/audit": "^2.0",
-        "flarum/mentions": "^2.0"
+        "flarum/phpstan": "^2.1.0-beta.3",
+        "flarum/gdpr": "^2.1.0-beta.3",
+        "flarum/audit": "^2.1.0-beta.3",
+        "flarum/mentions": "^2.1.0-beta.3",
+        "flarum/ai": "^2.1.0-beta.3"
     },
     "config": {
         "allow-plugins": {

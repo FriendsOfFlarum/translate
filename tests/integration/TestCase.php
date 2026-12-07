@@ -149,6 +149,11 @@ abstract class TestCase extends BaseTestCase
         return $count;
     }
 
+    protected function trans(string $key): string
+    {
+        return $this->app()->getContainer()->make('translator')->trans($key);
+    }
+
     protected function body(\Psr\Http\Message\ResponseInterface $response): array
     {
         return json_decode((string) $response->getBody(), true) ?? [];

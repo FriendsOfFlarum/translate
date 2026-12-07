@@ -16,6 +16,7 @@ use Flarum\Discussion\Discussion;
 use Flarum\Post\CommentPost;
 use Flarum\Settings\SettingsRepositoryInterface;
 use Flarum\User\Guest;
+use Flarum\User\User;
 use FoF\Polls\Poll;
 use FoF\Polls\PollOption;
 use FoF\Translate\Content\ContentProtector;
@@ -78,7 +79,7 @@ class TranslationService
     ) {
     }
 
-    public function translatePost(CommentPost $post, string $locale, bool $refresh = false): PostTranslation
+    public function translatePost(CommentPost $post, string $locale, bool $refresh = false, ?User $actor = null): PostTranslation
     {
         $this->assertNotSameLanguage(Language::normalize($post->detected_lang), $locale);
 
@@ -93,12 +94,12 @@ class TranslationService
         $driver = $this->driver();
 
         /** @var PostTranslation $row */
-        $row = $this->singleFlight('post', $post->id, $locale, $row, $find, $refresh, function (?PostTranslation $row) use ($post, $locale, $driver) {
+        $row = $this->singleFlight('post', $post->id, $locale, $row, $find, $refresh, function (?PostTranslation $row) use ($post, $locale, $driver, $actor) {
             $post->loadMissing(['discussion.firstPost', 'user']);
 
             $source = (string) $post->getFormatter()->unparse($post->parsed_content, $post);
 
-            [[$text], $detected] = $this->translateTexts($driver, [$source], $locale, Language::normalize($post->detected_lang), $this->postContext($post), false, 'post.'.$post->id, $post);
+            [[$text], $detected] = $this->translateTexts($driver, [$source], $locale, Language::normalize($post->detected_lang), $this->postContext($post), false, 'post.'.$post->id, $actor, $post);
 
             // Always re-parse as the author: driver output is untrusted text, never stored
             // as XML, or a post containing literal s9e markup would render as live HTML.
@@ -119,7 +120,7 @@ class TranslationService
         return $row;
     }
 
-    public function translateDiscussion(Discussion $discussion, string $locale, bool $refresh = false): DiscussionTranslation
+    public function translateDiscussion(Discussion $discussion, string $locale, bool $refresh = false, ?User $actor = null): DiscussionTranslation
     {
         $this->assertNotSameLanguage(Language::normalize($discussion->detected_lang), $locale);
 
@@ -134,12 +135,12 @@ class TranslationService
         $driver = $this->driver();
 
         /** @var DiscussionTranslation $row */
-        $row = $this->singleFlight('discussion', $discussion->id, $locale, $row, $find, $refresh, function (?DiscussionTranslation $row) use ($discussion, $locale, $driver) {
+        $row = $this->singleFlight('discussion', $discussion->id, $locale, $row, $find, $refresh, function (?DiscussionTranslation $row) use ($discussion, $locale, $driver, $actor) {
             $discussion->loadMissing('firstPost');
 
             $context = $this->contextablePost($discussion->firstPost) ? $this->excerpt($discussion->firstPost) : null;
 
-            [[$text], $detected] = $this->translateTexts($driver, [(string) $discussion->title], $locale, Language::normalize($discussion->detected_lang), $context, true, 'discussion.'.$discussion->id, $discussion);
+            [[$text], $detected] = $this->translateTexts($driver, [(string) $discussion->title], $locale, Language::normalize($discussion->detected_lang), $context, true, 'discussion.'.$discussion->id, $actor, $discussion);
 
             $row = $this->upsert(DiscussionTranslation::class, $row, ['discussion_id' => $discussion->id, 'language' => $locale], [
                 'translation' => trim($text),
@@ -161,7 +162,7 @@ class TranslationService
      * changed answer re-translates only that answer. Batch-capable drivers receive every
      * pending string in one call.
      */
-    public function translatePoll(Poll $poll, string $locale, bool $refresh = false): PollTranslation
+    public function translatePoll(Poll $poll, string $locale, bool $refresh = false, ?User $actor = null): PollTranslation
     {
         // Polls are detected on the fly (never stored): question, subtitle and answers.
         $poll->loadMissing('options');
@@ -191,7 +192,7 @@ class TranslationService
 
         $driver = $this->driver();
 
-        $row = $this->withLock('poll', $poll->id, $locale, function () use ($poll, $locale, $refresh, $driver, $sourceLanguage, $options, $find, $findOptions, $row) {
+        $row = $this->withLock('poll', $poll->id, $locale, function () use ($poll, $locale, $refresh, $driver, $sourceLanguage, $options, $find, $findOptions, $row, $actor) {
             $fresh = $find();
             $optionRows = $findOptions();
 
@@ -219,7 +220,7 @@ class TranslationService
                 }
             }
 
-            [$texts] = $this->translateTexts($driver, array_values($sources), $locale, $sourceLanguage, (string) $poll->question, true, 'poll.'.$poll->id);
+            [$texts] = $this->translateTexts($driver, array_values($sources), $locale, $sourceLanguage, (string) $poll->question, true, 'poll.'.$poll->id, $actor);
 
             $translated = array_combine(array_keys($sources), array_map('trim', $texts));
 
@@ -382,7 +383,7 @@ class TranslationService
      * @return array{0: list<string>, 1: string|null} restored texts in source order, and the
      *                                                 source language the driver reported
      */
-    protected function translateTexts(TranslationDriver $driver, array $sources, string $locale, ?string $sourceLanguage, ?string $context, bool $isPlainText, string $subject, ?Model $learnInto = null): array
+    protected function translateTexts(TranslationDriver $driver, array $sources, string $locale, ?string $sourceLanguage, ?string $context, bool $isPlainText, string $subject, ?User $actor = null, ?Model $learnInto = null): array
     {
         if ($sources === []) {
             return [[], null];
@@ -410,6 +411,7 @@ class TranslationService
             context: $context,
             glossary: $glossary,
             isPlainText: $isPlainText,
+            actor: $actor,
         ), $protected);
 
         try {

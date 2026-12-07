@@ -13,9 +13,9 @@ namespace FoF\Translate\Tests\integration\api;
 
 use Flarum\Ai\Testing\InteractsWithAi;
 use Flarum\Group\Group;
+use Flarum\User\User;
 use FoF\Polls\Poll;
 use FoF\Polls\PollOption;
-use Flarum\User\User;
 use FoF\Translate\Driver\AiDriver;
 use FoF\Translate\Driver\TranslationRequest;
 use FoF\Translate\Tests\integration\TestCase;

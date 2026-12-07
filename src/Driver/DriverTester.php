@@ -91,7 +91,9 @@ class DriverTester
             $driver = $this->makeDriver($this->drivers->registered()[$name], $overlay);
 
             if (! $driver->isConfigured()) {
-                $result['error'] = 'Missing required settings: '.(implode(', ', $this->missingRequired($driver, $name, $overlay)) ?: 'unknown');
+                $result['error'] = $driver instanceof AiDriver
+                    ? 'The Translate feature is off or has no connection on the AI page.'
+                    : 'Missing required settings: '.(implode(', ', $this->missingRequired($driver, $name, $overlay)) ?: 'unknown');
 
                 return $result;
             }
@@ -105,6 +107,7 @@ class DriverTester
                 sourceLanguage: $sourceLanguage,
                 glossary: $glossary,
                 isPlainText: false,
+                actor: $actor,
             ));
 
             $text = $this->protector->restore($translated->text, $protected);

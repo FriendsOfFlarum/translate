@@ -280,7 +280,7 @@ class PostTranslateTest extends TestCase
         $response = $this->translate('posts', 2, ['locale' => 'en']);
 
         $this->assertSame(422, $response->getStatusCode());
-        $this->assertSame('fof-translate.api.too_long', $this->body($response)['errors'][0]['detail']);
+        $this->assertSame($this->trans('fof-translate.api.too_long'), $this->body($response)['errors'][0]['detail']);
         $this->assertCount(0, FakeDriver::$requests);
     }
 
@@ -304,7 +304,7 @@ class PostTranslateTest extends TestCase
 
         $second = $this->translate('posts', 2, ['locale' => 'en']);
         $this->assertSame(422, $second->getStatusCode());
-        $this->assertSame('fof-translate.api.translation_failed', $this->body($second)['errors'][0]['detail']);
+        $this->assertSame($this->trans('fof-translate.api.translation_failed'), $this->body($second)['errors'][0]['detail']);
         $this->assertCount(1, FakeDriver::$requests);
 
         // Other languages are unaffected.
@@ -330,7 +330,7 @@ class PostTranslateTest extends TestCase
         $response = $this->translate('posts', 2, ['locale' => 'en']);
 
         $this->assertSame(422, $response->getStatusCode());
-        $this->assertSame('fof-translate.api.no_driver', $this->body($response)['errors'][0]['detail']);
+        $this->assertSame($this->trans('fof-translate.api.no_driver'), $this->body($response)['errors'][0]['detail']);
     }
 
     #[Test]
@@ -342,7 +342,7 @@ class PostTranslateTest extends TestCase
 
         $this->assertSame(422, $response->getStatusCode());
         $error = $this->body($response)['errors'][0];
-        $this->assertSame('fof-translate.api.already_in_language', $error['detail']);
+        $this->assertSame($this->trans('fof-translate.api.already_in_language'), $error['detail']);
         $this->assertSame('/data/attributes/locale', $error['source']['pointer']);
 
         $this->assertSame(0, $this->database()->table('post_translations')->count());

@@ -11,6 +11,8 @@
 
 namespace FoF\Translate\Driver;
 
+use Flarum\User\User;
+
 final readonly class TranslationRequest
 {
     /**
@@ -23,6 +25,8 @@ final readonly class TranslationRequest
      * @param list<string>  $glossary       Terms that must stay untranslated (already placeholder-protected in $text;
      *                                      passed so AI drivers can mention them in the prompt).
      * @param bool          $isPlainText    True for titles/poll strings: no markup to preserve.
+     * @param User|null     $actor          Who asked for the translation, for drivers that limit or bill per reader.
+     *                                      Null for the forum's own work, such as a console command.
      */
     public function __construct(
         public string $text,
@@ -31,6 +35,7 @@ final readonly class TranslationRequest
         public ?string $context = null,
         public array $glossary = [],
         public bool $isPlainText = false,
+        public ?User $actor = null,
     ) {
     }
 }

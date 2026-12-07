@@ -18,6 +18,9 @@ use Psr\Log\LoggerInterface;
 use Throwable;
 
 /**
+ * Drivers configured elsewhere (UncachedStatus, such as the AI driver) are asked directly on
+ * every call instead, as their status can change without any fof-translate setting changing.
+ *
  * Two paths with different budgets:
  *  - page loads (`status()`, `targetLanguages()`): a cache read; on a miss the driver is
  *    constructed only to call isConfigured(), which never touches the network;
@@ -79,7 +82,7 @@ class DriverManager
 
     /**
      * Cached state of the current driver. `targets` is null until a translate request
-     * has resolved the provider's list.
+     * has resolved the provider's list, except for an UncachedStatus driver, which lists them at once.
      *
      * @return array{configured: bool, targets: list<string>|null}
      */
@@ -89,6 +92,14 @@ class DriverManager
 
         if ($name === null) {
             return ['configured' => false, 'targets' => null];
+        }
+
+        if (is_subclass_of($this->registered()[$name], UncachedStatus::class)) {
+            $driver = $this->make($name);
+
+            return $driver->isConfigured()
+                ? ['configured' => true, 'targets' => $driver->targetLanguages()]
+                : ['configured' => false, 'targets' => null];
         }
 
         $key = $this->statusKey($name);

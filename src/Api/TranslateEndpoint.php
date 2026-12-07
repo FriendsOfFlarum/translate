@@ -15,6 +15,7 @@ use Flarum\Api\Context;
 use Flarum\Api\Endpoint\Endpoint;
 use Flarum\Api\Resource\AbstractResource;
 use Flarum\Post\CommentPost;
+use Flarum\User\User;
 use FoF\Polls\Poll;
 use FoF\Translate\Driver\DriverManager;
 use FoF\Translate\Event\TranslationRefreshed;
@@ -42,7 +43,7 @@ abstract class TranslateEndpoint
 
     public static function post(): Endpoint
     {
-        return static::make(function (Context $context, TranslationService $service, string $locale, bool $refresh) {
+        return static::make(function (Context $context, TranslationService $service, string $locale, bool $refresh, User $actor) {
             $post = $context->model;
 
             if (! $post instanceof CommentPost) {
@@ -51,33 +52,33 @@ abstract class TranslateEndpoint
 
             static::assertSourceFieldVisible($context, 'contentHtml');
 
-            return $service->translatePost($post, $locale, $refresh);
+            return $service->translatePost($post, $locale, $refresh, $actor);
         }, 'post-translations');
     }
 
     public static function discussion(): Endpoint
     {
-        return static::make(function (Context $context, TranslationService $service, string $locale, bool $refresh) {
+        return static::make(function (Context $context, TranslationService $service, string $locale, bool $refresh, User $actor) {
             static::assertSourceFieldVisible($context, 'title');
 
-            return $service->translateDiscussion($context->model, $locale, $refresh);
+            return $service->translateDiscussion($context->model, $locale, $refresh, $actor);
         }, 'discussion-translations');
     }
 
     public static function poll(): Endpoint
     {
-        return static::make(function (Context $context, TranslationService $service, string $locale, bool $refresh) {
+        return static::make(function (Context $context, TranslationService $service, string $locale, bool $refresh, User $actor) {
             /** @var Poll $poll */
             $poll = $context->model;
 
             static::assertSourceFieldVisible($context, 'question');
 
-            return $service->translatePoll($poll, $locale, $refresh);
+            return $service->translatePoll($poll, $locale, $refresh, $actor);
         }, 'poll-translations', ['options' => []]);
     }
 
     /**
-     * @param callable(Context, TranslationService, string, bool): object $translate
+     * @param callable(Context, TranslationService, string, bool, User): object $translate
      * @param array<string, array<string, mixed>> $include
      */
     protected static function make(callable $translate, string $type, array $include = []): Endpoint
@@ -107,7 +108,7 @@ abstract class TranslateEndpoint
                 // Silently ignored without permission: the cached row is served instead.
                 $refresh = ! empty($attributes['refresh']) && $actor->can('fof-translate.refresh');
 
-                $translation = $translate($context, resolve(TranslationService::class), $locale, $refresh);
+                $translation = $translate($context, resolve(TranslationService::class), $locale, $refresh, $actor);
 
                 if ($refresh) {
                     resolve(Dispatcher::class)->dispatch(new TranslationRefreshed($context->model, $locale, $actor));

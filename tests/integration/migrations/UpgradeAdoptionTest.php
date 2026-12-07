@@ -159,7 +159,6 @@ class UpgradeAdoptionTest extends TestCase
             'fof-translate.deepl.api_key' => 'secret:fx',
             'fof-translate.deepl.glossary_de_to_en' => 'gloss-1',
             'fof-translate.driver' => 'deepl',
-            'fof-translate.openai.model' => 'gpt-4.1',
             'fof-translate.translate-all-enabled' => '0',
         ], $settings);
         $this->assertSame(10, $db->table('settings')->where('key', 'like', 'ianm-translate.%')->count());
@@ -179,7 +178,7 @@ class UpgradeAdoptionTest extends TestCase
 
         $this->assertSame($fresh, $this->columns());
         $this->assertSame(3, $db->table('group_permission')->where('permission', 'like', 'fof-translate.%')->count());
-        $this->assertSame(6, $db->table('settings')->where('key', 'like', 'fof-translate.%')->count());
+        $this->assertSame(5, $db->table('settings')->where('key', 'like', 'fof-translate.%')->count());
         $this->assertSame(1, $db->table('post_translations')->count());
     }
 

@@ -2,7 +2,7 @@
 
 [![MIT license](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/FriendsOfFlarum/translate/blob/main/LICENSE.md) [![Latest Stable Version](https://img.shields.io/packagist/v/fof/translate.svg)](https://packagist.org/packages/fof/translate) [![Total Downloads](https://img.shields.io/packagist/dt/fof/translate.svg)](https://packagist.org/packages/fof/translate) [![OpenCollective](https://img.shields.io/badge/opencollective-fof-blue.svg)](https://opencollective.com/fof/donate)
 
-A [Flarum](https://flarum.org) extension. Click-to-translate for posts, discussion titles and polls, powered by Claude, OpenAI, Ollama or DeepL.
+A [Flarum](https://flarum.org) extension. Click-to-translate for posts, discussion titles and polls, powered by DeepL, Google Translate, or any AI provider set up in Flarum's [AI extension](https://docs.flarum.org/extensions/ai) (Anthropic, OpenAI, Gemini, a model you run yourself, and more).
 
 This is the successor to `ianm/translate`. If you are coming from it, read [Upgrading from ianm/translate](#upgrading-from-ianmtranslate) before installing.
 
@@ -32,7 +32,7 @@ php flarum cache:clear
 
 Then enable **FoF Translate** in the admin panel, select a driver and enter its settings.
 
-Composer may ask whether you trust `php-http/discovery` to run code. The DeepL, OpenAI and Claude SDKs depend on it. Answering `y` is safe, and so is `n`: Flarum already provides the HTTP client the plugin would otherwise install. To answer once for good:
+Composer may ask whether you trust `php-http/discovery` to run code. The DeepL SDK depends on it. Answering `y` is safe, and so is `n`: Flarum already provides the HTTP client the plugin would otherwise install. To answer once for good:
 
 ```sh
 composer config allow-plugins.php-http/discovery true
@@ -46,6 +46,10 @@ php flarum migrate
 php flarum cache:clear
 ```
 
+### Updating from the Claude, OpenAI or Ollama driver
+
+These drivers became the [AI](#ai) driver, which translates through Flarum's AI extension. The update switches a forum that used one of them to the AI driver, and deletes their settings, API keys included. Until you set up a connection and the Translate feature on the AI extension's page, nothing is translated. The `FOF_TRANSLATE_CLAUDE_API_KEY`, `FOF_TRANSLATE_OPENAI_API_KEY`, `FOF_TRANSLATE_OPENAI_BASE_URL` and `FOF_TRANSLATE_OLLAMA_API_KEY` environment variables are no longer read. Cached translations are kept.
+
 ## Uninstalling
 
 Disabling the extension keeps all of its data. Uninstalling with **purge** from the admin panel removes everything fof/translate stores: the cached translations, the detected languages on posts and discussions, its permission grants, and every `fof-translate.*` setting, including API keys saved in the settings. API keys supplied through environment variables are not stored, so they are unaffected. Settings and grants left by `ianm/translate` are not touched.
@@ -58,32 +62,24 @@ Open the extension's settings page in the admin panel. Nothing is translated unt
 
 | Driver | Best for | Settings |
 | --- | --- | --- |
-| **Claude** (recommended) | Highest translation quality, context-aware | API key, model, effort, timeout |
-| **OpenAI** | Forums using OpenAI or an OpenAI-compatible gateway | API key, optional API base URL, model (default `gpt-4o`), maximum tokens, timeout |
-| **Ollama** (self-hosted) | Keeping content on your own servers | Server URL, model, optional API token, timeout |
+| **AI** (recommended) | Highest translation quality, context-aware, with any provider the AI extension connects to | English variant, German variant, timeout. The provider, model and token limits are set on the AI extension's page. |
 | **DeepL** | Dedicated machine translation with glossaries | API key, formality, English variant, Portuguese variant, model type, glossaries |
 | **Google Translate** (free, unofficial) | Trying the extension out, small forums | None |
 
-#### Claude
+#### AI
 
-- **Model:** Opus 5.5 (default), Sonnet 5.5 or Haiku 5.5. Opus gives the best translations and Haiku is the cheapest, with Sonnet in between. Translation volume grows with your traffic, so weigh quality against cost for your forum.
-- **Effort:** low (default), medium or high. This controls how much the model reasons before answering. Low is usually enough for translation and costs the least.
+The AI driver translates through Flarum's bundled [AI extension](https://docs.flarum.org/extensions/ai) (`flarum/ai`, Flarum 2.1 and later), and is offered only while that extension is enabled. It replaces the Claude, OpenAI and Ollama drivers of earlier versions.
+
+1. Enable the **AI** extension and add a connection on its **Connections** tab: Anthropic, OpenAI, Gemini, Ollama, an OpenAI-compatible server or another provider it supports.
+2. On its **Features** tab, turn on **Translate**. Choose its connection and model there, and optionally a daily token limit, temperature and longest reply.
+3. On its **Permissions** tab, grant **Use AI: Translate** to the groups that should translate. Readers need it as well as *Translate content* below; without it, they see no translate button. Calls count against the AI extension's per-member and guest daily limits.
+4. Select **AI** as the translation driver here.
+
+Its own settings:
+
+- **English variant:** British (default) or American English.
+- **German variant:** informal *du* (default), or Swiss Standard German.
 - **Timeout:** in seconds (default 60).
-
-#### OpenAI
-
-- **API base URL:** leave blank to use OpenAI. For an OpenAI-compatible gateway such as LiteLLM, enter its API base URL (for example, `https://gateway.example/v1`). The driver appends `/chat/completions`. Use HTTPS for remote gateways to encrypt the API key and translation content in transit.
-- **API key:** use the key issued by OpenAI or by your gateway.
-- **Model:** an OpenAI chat model ID (default `gpt-4o`) or the model alias configured on your gateway. The model must accept Chat Completions requests with a strict JSON schema via `response_format` and the `max_completion_tokens` parameter.
-- **Maximum tokens:** the upper limit on the length of each translation (default 4096).
-- **Timeout:** in seconds (default 30).
-
-#### Ollama
-
-- **Server URL:** the address of your Ollama server (default `http://localhost:11434`).
-- **Model:** the name of an installed model, for example `llama3.1`. Required.
-- **API token:** optional. A bearer token for an Ollama server behind an authenticating reverse proxy.
-- **Timeout:** in seconds (default 120).
 
 #### DeepL
 
@@ -96,29 +92,18 @@ Open the extension's settings page in the admin panel. Nothing is translated unt
 #### Google Translate (free, unofficial)
 
 - **No settings:** it uses Google Translate's free web endpoint, so no account or API key is needed.
-- **Best-effort:** it is unofficial. Google may rate-limit or block busy servers, and translation quality is below the AI drivers. It suits trying the extension out, or small forums.
+- **Best-effort:** it is unofficial. Google may rate-limit or block busy servers, and translation quality is below the AI driver's. It suits trying the extension out, or small forums.
 - **Formatting is verified:** Markdown structure, code, links and mentions are checked after every translation. A translation that cannot be verified is retried in smaller parts, and is never stored if it still fails.
-
-#### Settings shared by the AI drivers
-
-Claude, OpenAI and Ollama share an **English variant** setting (British by default) and a **German variant** setting (informal *du* by default, or Swiss Standard German).
 
 ### API keys
 
-You can enter API keys on the settings page or set them as environment variables on the server. An environment variable takes precedence, and the admin field is hidden while one is set.
+You can enter the DeepL API key on the settings page or set it as the `FOF_TRANSLATE_DEEPL_API_KEY` environment variable on the server. The environment variable takes precedence, and the admin field is hidden while it is set. The legacy `IANM_TRANSLATE_DEEPL_API_KEY` variable from `ianm/translate` is still honoured.
 
-| Driver | Environment variable |
-| --- | --- |
-| Claude | `FOF_TRANSLATE_CLAUDE_API_KEY` |
-| OpenAI | `FOF_TRANSLATE_OPENAI_API_KEY` |
-| Ollama | `FOF_TRANSLATE_OLLAMA_API_KEY` (optional token) |
-| DeepL | `FOF_TRANSLATE_DEEPL_API_KEY` |
-
-The legacy `IANM_TRANSLATE_{DRIVER}_API_KEY` variables from `ianm/translate` are still honoured.
-
-When the OpenAI key is set through the environment, set `FOF_TRANSLATE_OPENAI_BASE_URL` on the server to use a gateway. In this mode the driver ignores the admin URL and uses OpenAI when the server URL is blank.
+The AI driver has no key of its own: the AI extension holds the keys of its connections, which can also be set in `config.php`.
 
 ### Other settings
+
+The settings page has a **Translation** tab and a **Language detection** tab, with the permissions on a tab of their own.
 
 | Setting | Default | Description |
 | --- | --- | --- |
@@ -143,7 +128,7 @@ While **Allow translating into any language** is on (the default), everyone with
 
 ### Where content goes
 
-When someone asks for a translation, the text of that post, title or poll is sent to the driver's service: Anthropic (Claude), OpenAI or the configured OpenAI-compatible gateway, DeepL or Google. Post translations can also include the discussion title. Post and title translations can include an excerpt of the opening post. A gateway can forward this content to its upstream model provider. The extension does not include the reader's or author's account details. Language detection runs on your server.
+When someone asks for a translation, the text of that post, title or poll is sent to the driver's service: DeepL, Google, or the provider of the connection the AI extension uses for its Translate feature. Post translations can also include the discussion title. Post and title translations can include an excerpt of the opening post. A gateway can forward this content to its upstream model provider. The extension does not include the reader's or author's account details. Language detection runs on your server.
 
 Forum content can contain personal information even when the request includes no account details. Before enabling a hosted driver, check the terms and data processing options for your exact service and plan, including any upstream provider behind a gateway. Describe the service and the content it receives in your forum's privacy policy.
 
@@ -193,7 +178,7 @@ flarum/audit logs changes to the driver settings as ordinary setting changes, wi
    php flarum migrate
    php flarum cache:clear
    ```
-6. Check the driver on the settings page. The DeepL, OpenAI and free Google Translate drivers carry over automatically.
+6. Check the driver on the settings page. The DeepL and free Google Translate drivers carry over automatically. The OpenAI driver becomes the AI driver: set it up as in [AI](#ai).
 
 The migrations only copy data. They never change or delete what `ianm/translate` left behind, and running them again does nothing.
 
@@ -201,7 +186,7 @@ The migrations only copy data. They never change or delete what `ianm/translate`
 
 - Cached post, discussion title, poll and poll option translations
 - Detected post and discussion languages
-- Settings, including the selected driver (DeepL, OpenAI, or the free Google Translate driver), API keys, DeepL glossary mappings, the glossary, and the English and German variants
+- Settings, including the selected driver (DeepL or the free Google Translate driver; OpenAI becomes the AI driver), the DeepL API key, DeepL glossary mappings, the glossary, and the English and German variants
 - Permission grants: *translate into own language*, *translate into all languages* and *refresh translations*
 
 ### Behaviour change: target languages
@@ -271,6 +256,13 @@ The interface:
 | `settingsFields(): array` | Admin fields keyed by setting suffix: `['type' => 'string'\|'password'\|'url'\|'number'\|'select'\|'switch', 'required' => bool, 'options' => [...]]`. The admin page renders them automatically. No network calls. |
 
 The text you receive has protected markup replaced by placeholders. Return every placeholder unchanged. Drivers are only resolved when a translation is requested, so constructors must not make network calls. The `FoF\Translate\Driver\Concerns\ResolvesApiKey` trait gives your driver the same environment-variable and setting lookup as the bundled drivers.
+
+`$request->actor` is the reader who asked for the translation, or `null` for the forum's own work such as a console command. Two optional interfaces cover drivers configured elsewhere, as the AI driver is:
+
+| Interface | Purpose |
+| --- | --- |
+| `UncachedStatus` | The driver's configuration lives outside its `fof-translate.{name}.*` settings, so its status and target languages are never cached. Both must stay cheap and offline. |
+| `RestrictsActors` | `allows(User $actor): bool` has a say over who may translate, on top of the *Translate content* permission. |
 
 ### Protecting custom markup
 

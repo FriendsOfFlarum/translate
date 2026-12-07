@@ -7,7 +7,8 @@ import DriverSettings from './components/DriverSettings';
 import GlossaryEditor from './components/GlossaryEditor';
 import LanguageDetection from './components/LanguageDetection';
 import { driverName } from './components/driverLabels';
-import { drivers, findDriver, RECOMMENDED_DRIVER } from './components/drivers';
+import { AI_DRIVER, drivers, findDriver, RECOMMENDED_DRIVER } from './components/drivers';
+import type Mithril from 'mithril';
 
 function driverOptions(): Record<string, string> {
   const options: Record<string, string> = {
@@ -19,8 +20,6 @@ function driverOptions(): Record<string, string> {
 
     if (driver.name === RECOMMENDED_DRIVER) {
       label = app.translator.trans('fof-translate.admin.settings.driver_recommended_option', { driver: label }, true);
-    } else if (driver.name === 'ollama') {
-      label = app.translator.trans('fof-translate.admin.settings.driver_self_hosted_option', { driver: label }, true);
     } else if (driver.name === 'google') {
       label = app.translator.trans('fof-translate.admin.settings.driver_unofficial_option', { driver: label }, true);
     }
@@ -31,38 +30,110 @@ function driverOptions(): Record<string, string> {
   return options;
 }
 
+function driverHelp(): Mithril.Children {
+  const help = app.translator.trans('fof-translate.admin.settings.driver_help');
+
+  if (findDriver(AI_DRIVER)) return help;
+
+  return [help, ' ', app.translator.trans('fof-translate.admin.settings.ai.enable_extension_help')];
+}
+
 export default [
   ...commonExtend,
 
   new Extend.Admin()
     .generalIndexItems('settings', () => [
       {
-        id: 'fof-translate.openai.base_url',
-        label: app.translator.trans('fof-translate.admin.settings.openai.base_url_label', {}, true),
-        help: app.translator.trans('fof-translate.admin.settings.openai.base_url_help', {}, true),
-        visible: () => {
-          const field = findDriver(app.data.settings['fof-translate.driver'])?.fields.base_url;
-          return app.data.settings['fof-translate.driver'] === 'openai' && !!field && !field.envOverride;
-        },
+        id: 'fof-translate.glossary',
+        label: app.translator.trans('fof-translate.admin.settings.glossary.label', {}, true),
+        help: app.translator.trans('fof-translate.admin.settings.glossary.help', {}, true),
+      },
+      {
+        id: 'fof-translate.detection',
+        label: app.translator.trans('fof-translate.admin.sections.detection.label', {}, true),
+        help: app.translator.trans('fof-translate.admin.sections.detection.description', {}, true),
+        link: app.route('extension', { id: 'fof-translate', tab: 'detection' }),
       },
     ])
-    .customSetting(() => <DriverNotice />, 1000)
+    .tab(
+      () => ({
+        id: 'translation',
+        label: app.translator.trans('fof-translate.admin.tabs.translation'),
+        icon: 'fas fa-language',
+      }),
+      20
+    )
+    .tab(
+      () => ({
+        id: 'detection',
+        label: app.translator.trans('fof-translate.admin.tabs.detection'),
+        icon: 'fas fa-magnifying-glass',
+      }),
+      10
+    )
+    .section(
+      () => ({
+        id: 'provider',
+        tab: 'translation',
+        icon: 'fas fa-plug',
+        label: app.translator.trans('fof-translate.admin.sections.provider.label'),
+        description: app.translator.trans('fof-translate.admin.sections.provider.description'),
+      }),
+      40
+    )
+    .section(
+      () => ({
+        id: 'reading',
+        tab: 'translation',
+        icon: 'fas fa-book-open',
+        label: app.translator.trans('fof-translate.admin.sections.reading.label'),
+        description: app.translator.trans('fof-translate.admin.sections.reading.description'),
+      }),
+      30
+    )
+    .section(
+      () => ({
+        id: 'requests',
+        tab: 'translation',
+        icon: 'fas fa-gauge',
+        label: app.translator.trans('fof-translate.admin.sections.requests.label'),
+        description: app.translator.trans('fof-translate.admin.sections.requests.description'),
+      }),
+      20
+    )
+    .section(
+      () => ({
+        id: 'detection',
+        tab: 'detection',
+        icon: 'fas fa-magnifying-glass',
+        label: app.translator.trans('fof-translate.admin.sections.detection.label'),
+        description: app.translator.trans('fof-translate.admin.sections.detection.description'),
+      }),
+      10
+    )
+    .customSetting(() => <DriverNotice />, 1000, 'provider')
     .setting(
       () => ({
         setting: 'fof-translate.driver',
+        section: 'provider',
         type: 'select',
         label: app.translator.trans('fof-translate.admin.settings.driver_label'),
-        help: app.translator.trans('fof-translate.admin.settings.driver_help'),
+        help: driverHelp(),
         options: driverOptions(),
       }),
       100
     )
-    .customSetting(function (this: ExtensionPage) {
-      return <DriverSettings page={this} />;
-    }, 90)
+    .customSetting(
+      function (this: ExtensionPage) {
+        return <DriverSettings page={this} />;
+      },
+      90,
+      'provider'
+    )
     .setting(
       () => ({
         setting: 'fof-translate.translate-all-enabled',
+        section: 'reading',
         type: 'switch',
         label: app.translator.trans('fof-translate.admin.settings.translate_all_enabled_label'),
         help: app.translator.trans('fof-translate.admin.settings.translate_all_enabled_help'),
@@ -72,6 +143,7 @@ export default [
     .setting(
       () => ({
         setting: 'fof-translate.post-translation-display',
+        section: 'reading',
         type: 'select',
         label: app.translator.trans('fof-translate.admin.settings.post_translation_display_label'),
         help: app.translator.trans('fof-translate.admin.settings.post_translation_display_help'),
@@ -85,25 +157,24 @@ export default [
     .setting(
       () => ({
         setting: 'fof-translate.use-native-locale-names',
+        section: 'reading',
         type: 'switch',
         label: app.translator.trans('fof-translate.admin.settings.use_native_locale_names_label'),
         help: app.translator.trans('fof-translate.admin.settings.use_native_locale_names_help'),
       }),
       70
     )
-    .setting(
-      () => ({
-        setting: 'fof-translate.short_content_length',
-        type: 'number',
-        min: 0,
-        label: app.translator.trans('fof-translate.admin.settings.short_content_length_label'),
-        help: app.translator.trans('fof-translate.admin.settings.short_content_length_help'),
-      }),
-      60
+    .customSetting(
+      function (this: ExtensionPage) {
+        return <GlossaryEditor page={this} />;
+      },
+      60,
+      'requests'
     )
     .setting(
       () => ({
         setting: 'fof-translate.throttle_per_minute',
+        section: 'requests',
         type: 'number',
         min: 0,
         label: app.translator.trans('fof-translate.admin.settings.throttle_per_minute_label'),
@@ -111,12 +182,24 @@ export default [
       }),
       50
     )
-    .customSetting(function (this: ExtensionPage) {
-      return <GlossaryEditor page={this} />;
-    }, 40)
-    .customSetting(function (this: ExtensionPage) {
-      return <LanguageDetection page={this} />;
-    }, 30)
+    .setting(
+      () => ({
+        setting: 'fof-translate.short_content_length',
+        section: 'detection',
+        type: 'number',
+        min: 0,
+        label: app.translator.trans('fof-translate.admin.settings.short_content_length_label'),
+        help: app.translator.trans('fof-translate.admin.settings.short_content_length_help'),
+      }),
+      40
+    )
+    .customSetting(
+      function (this: ExtensionPage) {
+        return <LanguageDetection page={this} />;
+      },
+      30,
+      'detection'
+    )
     .permission(
       () => ({
         icon: 'fas fa-language',

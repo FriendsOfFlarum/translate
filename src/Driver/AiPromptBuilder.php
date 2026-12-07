@@ -16,7 +16,7 @@ use FoF\Translate\Content\ContentProtector;
 use Locale;
 
 /**
- * Prompt, response schema and response parsing shared by every LLM driver, so the
+ * Prompts and response parsing for the AI driver (its schema is TranslationAgent's), so the
  * placeholder contract with ContentProtector is described in exactly one place.
  */
 class AiPromptBuilder
@@ -117,39 +117,6 @@ class AiPromptBuilder
         );
 
         return $this->contextBlock($requests[0])."<texts>\n".$texts."\n</texts>";
-    }
-
-    /**
-     * Valid for OpenAI strict mode, Anthropic structured outputs and Ollama `format`: every
-     * property required, `additionalProperties: false`, nullability via anyOf.
-     *
-     * @return array<string, mixed>
-     */
-    public function responseSchema(): array
-    {
-        return $this->schema([
-            'translation' => [
-                'type' => 'string',
-                'description' => 'The translated text, with every placeholder token copied unchanged.',
-            ],
-        ]);
-    }
-
-    /**
-     * No minItems/maxItems: Anthropic structured outputs reject array-length constraints, so the
-     * count is checked in parseBatchResponse().
-     *
-     * @return array<string, mixed>
-     */
-    public function batchResponseSchema(): array
-    {
-        return $this->schema([
-            'translations' => [
-                'type' => 'array',
-                'items' => ['type' => 'string'],
-                'description' => 'One translated string per input string, in input order, with every placeholder token copied unchanged.',
-            ],
-        ]);
     }
 
     /**
@@ -301,25 +268,6 @@ class AiPromptBuilder
         }
 
         return array_merge($lines, $this->variantRules($targetLanguage));
-    }
-
-    /**
-     * @param array<string, array<string, mixed>> $properties
-     * @return array<string, mixed>
-     */
-    protected function schema(array $properties): array
-    {
-        $properties['source_language'] = [
-            'anyOf' => [['type' => 'string'], ['type' => 'null']],
-            'description' => 'Lower-case ISO 639-1 code of the original text\'s language, or null if unknown.',
-        ];
-
-        return [
-            'type' => 'object',
-            'properties' => $properties,
-            'required' => array_keys($properties),
-            'additionalProperties' => false,
-        ];
     }
 
     /**

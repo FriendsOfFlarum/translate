@@ -21,6 +21,10 @@ export default class TranslationState<T extends TranslationRecord = TranslationR
      */
     readonly unavailable: Set<string>;
     /**
+     * Locales the reader has asked for on this visit, each counted once in the usage report.
+     */
+    readonly requested: Set<string>;
+    /**
      * Subject freshness when `translation` was fetched; a newer subject (e.g. an edited post) refetches.
      */
     protected fetchedFor: Date | null;
@@ -51,8 +55,9 @@ export default class TranslationState<T extends TranslationRecord = TranslationR
     onTranslate: ((locale: string) => void) | null;
     /**
      * @param quiet Suppress the error alert: for translations the reader did not ask for directly.
+     * @param automatic Not what the reader clicked, so not counted as a request for this subject in the usage report.
      */
-    translate(locale: string, refresh?: boolean, quiet?: boolean): Promise<T | null>;
+    translate(locale: string, refresh?: boolean, quiet?: boolean, automatic?: boolean): Promise<T | null>;
     protected subjectChanged(): boolean;
     refresh(): Promise<T | null>;
     /**

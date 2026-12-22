@@ -56,9 +56,7 @@ abstract class BulkTranslationsEndpoint
                 $locale = $attributes['locale'] ?? null;
 
                 // Not resolving: a read never reaches the provider, not even for its language list.
-                $targets = resolve(TargetLanguages::class)->forActor($actor, $context->request->getAttribute('locale'));
-
-                if (! is_string($locale) || ! in_array($locale, $targets, true)) {
+                if (! is_string($locale) || ! resolve(TargetLanguages::class)->allows($actor, $context->request->getAttribute('locale'), $locale)) {
                     throw TranslationError::make(TranslationError::UNSUPPORTED_LOCALE);
                 }
 

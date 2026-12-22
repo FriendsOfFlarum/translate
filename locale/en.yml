@@ -120,6 +120,11 @@ fof-translate:
         remove_button: "Remove {term}"
       google:
         intro: "Uses Google Translate's free web endpoint, so no account or API key is needed. It is unofficial and best-effort: Google may rate-limit or block busy servers, and quality is below the AI driver's. Formatting is checked after every translation, and a translation that cannot be verified is not stored. Recommended for trying the extension out or for small forums."
+      offered_languages_help: Forum languages are the ones with a language pack. Offering the browser language as well lets readers translate into a language the forum has no pack for, unless they have chosen a forum language themselves. Every extra language means more translation requests, and a reader can request any language the service supports.
+      offered_languages_label: Languages offered to readers
+      offered_languages_options:
+        browser: Forum languages and the reader's browser language
+        forum: Forum languages
       post_translation_display_help: Where a translation appears after the reader clicks Translate.
       post_translation_display_label: Post translation display
       post_translation_display_options:

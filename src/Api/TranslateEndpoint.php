@@ -99,9 +99,7 @@ abstract class TranslateEndpoint
                 $locale = $attributes['locale'] ?? null;
 
                 // Resolving: may ask the provider once for its real list (then cached).
-                $targets = resolve(TargetLanguages::class)->forActor($actor, $context->request->getAttribute('locale'), resolve: true);
-
-                if (! is_string($locale) || ! in_array($locale, $targets, true)) {
+                if (! is_string($locale) || ! resolve(TargetLanguages::class)->allows($actor, $context->request->getAttribute('locale'), $locale, resolve: true)) {
                     throw TranslationError::make(TranslationError::UNSUPPORTED_LOCALE);
                 }
 

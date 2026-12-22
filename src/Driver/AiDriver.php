@@ -19,6 +19,7 @@ use Flarum\Locale\LocaleManager;
 use Flarum\Settings\SettingsRepositoryInterface;
 use Flarum\User\Exception\PermissionDeniedException;
 use Flarum\User\User;
+use FoF\Translate\Translation\CommonLanguages;
 use InvalidArgumentException;
 use Laravel\Ai\Responses\Data\FinishReason;
 use Laravel\Ai\Responses\StructuredAgentResponse;
@@ -104,13 +105,13 @@ class AiDriver implements BatchTranslationDriver, UncachedStatus, RestrictsActor
     }
 
     /**
-     * Any model can write any language the forum has a language pack for.
+     * A model has no list to ask for: the common languages, plus whatever the forum has a language pack for.
      *
      * @return list<string>
      */
     public function targetLanguages(): array
     {
-        $codes = [];
+        $codes = array_fill_keys(array_keys(CommonLanguages::NAMES), true);
 
         foreach (array_keys($this->locales->getLocales()) as $locale) {
             $code = strtolower(preg_split('/[-_]/', (string) $locale)[0]);

@@ -262,9 +262,8 @@ class DeepLDriver implements BatchTranslationDriver
 
     protected function normaliseLanguage(?string $code): ?string
     {
-        $code = strtolower(substr(trim((string) $code), 0, 2));
-
-        return preg_match('/^[a-z]{2}$/', $code) ? $code : null;
+        // "EN-GB" → "en"; "KMR" has no 2-letter code, and cutting it would name another language.
+        return preg_match('/^([a-z]{2})(?:[-_][a-z0-9]{2,8})*$/', strtolower(trim((string) $code)), $m) ? $m[1] : null;
     }
 
     protected function client(): DeepLClient

@@ -6,6 +6,7 @@ import type DiscussionTranslation from '../../common/models/DiscussionTranslatio
 import TranslateButton from '../components/TranslateButton';
 import TranslationStatus from '../components/TranslationStatus';
 import TranslationState from '../states/TranslationState';
+import languageDirection from '../../common/utils/languageDirection';
 import { actorTargets, isReadersLanguage } from '../utils/targets';
 import { closeThread, translateThread } from '../utils/translateThread';
 
@@ -31,7 +32,11 @@ export default function extendDiscussionHero() {
       if (items.has('title')) {
         items.setContent(
           'title',
-          <h1 className="DiscussionHero-title DiscussionHero-title--translated" lang={translation.language()}>
+          <h1
+            className="DiscussionHero-title DiscussionHero-title--translated"
+            lang={translation.language()}
+            dir={languageDirection(translation.language())}
+          >
             {translation.title()}
           </h1>
         );

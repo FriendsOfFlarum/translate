@@ -83,6 +83,7 @@ return [
 
     (new Extend\Settings())
         ->default('fof-translate.translate-all-enabled', true)
+        ->default('fof-translate.offered-languages', Translation\TargetLanguages::OFFER_FORUM)
         ->default('fof-translate.post-translation-display', 'below')
         ->default('fof-translate.use-native-locale-names', false)
         ->default('fof-translate.short_content_length', 10)

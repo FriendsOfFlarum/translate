@@ -142,6 +142,20 @@ export default [
     )
     .setting(
       () => ({
+        setting: 'fof-translate.offered-languages',
+        section: 'reading',
+        type: 'select',
+        label: app.translator.trans('fof-translate.admin.settings.offered_languages_label'),
+        help: app.translator.trans('fof-translate.admin.settings.offered_languages_help'),
+        options: {
+          forum: app.translator.trans('fof-translate.admin.settings.offered_languages_options.forum', {}, true),
+          browser: app.translator.trans('fof-translate.admin.settings.offered_languages_options.browser', {}, true),
+        },
+      }),
+      78
+    )
+    .setting(
+      () => ({
         setting: 'fof-translate.post-translation-display',
         section: 'reading',
         type: 'select',

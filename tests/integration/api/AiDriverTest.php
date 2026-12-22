@@ -94,6 +94,17 @@ class AiDriverTest extends TestCase
     }
 
     #[Test]
+    public function the_browser_language_can_be_one_without_a_language_pack(): void
+    {
+        $this->setting('fof-translate.offered-languages', 'browser');
+
+        $attributes = $this->forumAttributes(2);
+
+        $this->assertContains('pl', $attributes['fof-translate.browserLanguages']);
+        $this->assertNotContains('pl', $attributes['fof-translate.targetLanguages']);
+    }
+
+    #[Test]
     public function the_forum_offers_no_translation_without_the_ai_permission(): void
     {
         $this->database()->table('group_permission')->where('permission', 'ai.feature.'.AiDriver::FEATURE)->delete();

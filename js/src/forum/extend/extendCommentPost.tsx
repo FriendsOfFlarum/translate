@@ -9,6 +9,7 @@ import TranslateButton from '../components/TranslateButton';
 import TranslationBlock from '../components/TranslationBlock';
 import TranslationStatus from '../components/TranslationStatus';
 import TranslationState from '../states/TranslationState';
+import languageDirection from '../../common/utils/languageDirection';
 import { actorTargets, isReadersLanguage, primaryLanguage } from '../utils/targets';
 
 /**
@@ -77,7 +78,7 @@ export default function extendCommentPost() {
 
     const source = post.detectedLang?.() ?? null;
     const body = (translation: PostTranslation) => [
-      <div className="Post-body TranslationBlock-content" lang={translation.language()}>
+      <div className="Post-body TranslationBlock-content" lang={translation.language()} dir={languageDirection(translation.language())}>
         {m.trust(translation.contentHtml())}
       </div>,
       translation.isStale() && (

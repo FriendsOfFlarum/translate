@@ -1,6 +1,11 @@
 import app from 'flarum/forum/app';
 
 /**
+ * Codes browsers or language detection use, by the code drivers use for the same language.
+ */
+const ALIASES: Record<string, string> = { no: 'nb', fil: 'tl' };
+
+/**
  * Primary language subtag, lowercased: `pt-BR` → `pt`, `zh_Hans` → `zh`.
  */
 export function primaryLanguage(code: string | null | undefined): string | null {
@@ -27,26 +32,60 @@ export function filterTargets(
   );
 }
 
+function driverLanguage(code: string | null | undefined): string | null {
+  const primary = primaryLanguage(code);
+
+  return primary && (ALIASES[primary] ?? primary);
+}
+
+/**
+ * The target for the browser's first language, preferring the forum's own locale for it
+ * so that variants share one stored translation. The server offers nothing to match when
+ * the setting is off or the reader chose a forum language themselves.
+ */
+export function browserTarget(): string | null {
+  const offered = app.forum.attribute<string[] | undefined>('fof-translate.browserLanguages');
+
+  if (!Array.isArray(offered) || !offered.length) return null;
+
+  const language = window.navigator.languages?.[0] ?? window.navigator.language;
+  const normalize = (code: string) => code.replace(/_/g, '-').toLowerCase();
+
+  if (!language) return null;
+
+  return (
+    offered.find((code) => normalize(code) === normalize(language)) ??
+    offered.find((code) => driverLanguage(code) === driverLanguage(language)) ??
+    null
+  );
+}
+
 /**
  * Whether content in `sourceLang` is already in the reader's own language. Such
  * content gets no translate control at all: translating into other forum
  * languages is for content the reader cannot read, not for content they can.
  */
 export function isReadersLanguage(sourceLang: string | null | undefined): boolean {
+  const browser = browserTarget();
+
+  if (browser) return !!sourceLang && driverLanguage(sourceLang) === driverLanguage(browser);
+
   const source = primaryLanguage(sourceLang);
 
   return !!source && source === primaryLanguage(app.translator.getLocale());
 }
 
 /**
- * The locales the current actor may translate into, per the forum payload.
+ * The locales the current actor may translate into, per the forum payload, and their browser language.
  */
 export function actorTargets(): string[] {
   if (!app.forum.attribute<boolean>('fof-translate.canTranslate')) return [];
 
   const targets = app.forum.attribute<string[] | undefined>('fof-translate.targetLanguages');
 
-  return Array.isArray(targets) ? targets : [];
+  const browser = browserTarget();
+
+  return [...new Set([...(Array.isArray(targets) ? targets : []), ...(browser ? [browser] : [])])];
 }
 
 /**
@@ -57,10 +96,10 @@ export function availableTargets(sourceLang: string | null | undefined, unavaila
 }
 
 /**
- * Order targets so the reader's own locale comes first.
+ * Order targets so the reader's own language comes first.
  */
 export function sortTargets(targets: string[]): string[] {
-  const locale = app.translator.getLocale();
+  const locale = browserTarget() ?? app.translator.getLocale();
 
   return [...targets].sort((a, b) => Number(b === locale) - Number(a === locale));
 }

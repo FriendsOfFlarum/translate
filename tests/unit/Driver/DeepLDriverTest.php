@@ -145,6 +145,7 @@ class DeepLDriverTest extends DriverTestCase
             'EN-GB' => 'English (British)',
             'EN-US' => 'English (American)',
             'ZH-HANS' => 'Chinese (simplified)',
+            'KMR' => 'Kurdish (Kurmanji)',
         ];
 
         // SDK 1.20 reads v2 language entries; SDK 1.21 reads v3 entries.

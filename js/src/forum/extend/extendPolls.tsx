@@ -9,6 +9,7 @@ import type PollTranslation from '../../common/models/PollTranslation';
 import PollTranslationNotice from '../components/PollTranslationNotice';
 import TranslateButton from '../components/TranslateButton';
 import TranslationState from '../states/TranslationState';
+import languageDirection from '../../common/utils/languageDirection';
 import { actorTargets, isReadersLanguage } from '../utils/targets';
 
 export default function extendPolls() {
@@ -41,7 +42,7 @@ export default function extendPolls() {
       if (items.has('title')) {
         items.setContent(
           'title',
-          <h3 className="Poll-title Poll-title--translated" lang={state.language ?? undefined}>
+          <h3 className="Poll-title Poll-title--translated" lang={state.language ?? undefined} dir={languageDirection(state.language)}>
             {translation.question()}
             <PollDraftBadges poll={poll} />
           </h3>
@@ -53,7 +54,7 @@ export default function extendPolls() {
       if (subtitle && items.has('subtitle')) {
         items.setContent(
           'subtitle',
-          <p className="Poll-subtitle helpText Poll-subtitle--translated" lang={state.language ?? undefined}>
+          <p className="Poll-subtitle helpText Poll-subtitle--translated" lang={state.language ?? undefined} dir={languageDirection(state.language)}>
             {subtitle}
           </p>
         );
@@ -75,7 +76,11 @@ export default function extendPolls() {
     if (answer && items.has('answer')) {
       items.setContent(
         'answer',
-        <span className="PollOption-answer PollOption-answer--translated" lang={translation!.language()}>
+        <span
+          className="PollOption-answer PollOption-answer--translated"
+          lang={translation!.language()}
+          dir={languageDirection(translation!.language())}
+        >
           {answer}
         </span>
       );

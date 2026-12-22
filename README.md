@@ -108,21 +108,34 @@ The settings page has a **Translation** tab and a **Language detection** tab, wi
 | Setting | Default | Description |
 | --- | --- | --- |
 | Allow translating into any language | On | Everyone who may translate can pick any forum language, not only their own. |
+| Languages offered to readers | Forum languages | Also offer the reader's browser language, even when the forum has no language pack for it. See [Browser language](#browser-language). |
 | Post translation display | Below the original | Choose where a translated post appears after a reader clicks Translate. **Replace the original** displays one version at a time. Use **Show original** to quote the original wording or preview its post mentions. |
 | Use native language names | Off | Show language names in their own language (Deutsch, 日本語) instead of the reader's. |
 | Minimum length for language detection | 10 | Content shorter than this many characters is treated as unknown language. |
 | Translations per minute | 30 | How many translations each user (or guest IP address) may request per minute. |
 | Glossary | Empty | Terms that are never translated. |
 
+### Browser language
+
+With **Languages offered to readers** set to **Forum languages and the reader's browser language**, a reader whose browser prefers Polish can translate into Polish on a forum that only has English installed.
+
+- The browser language then counts as the reader's own: content in it gets no translate button, and content in the forum's language does.
+- A reader who has chosen a forum language themselves keeps that one, and their browser language is not offered.
+- Only the browser's first language is used, and only if the translation service supports it. When the forum has a language pack for another variant of it (`pt-BR` for a `pt-PT` browser), that one is used.
+- Traditional and Simplified Chinese are not told apart: the service is asked for "Chinese", which usually means Simplified.
+- The AI driver offers a fixed list of common languages, as a model has no list to ask for. DeepL and Google report theirs on the first translation; until then the same fixed list is used.
+- It applies even when **Allow translating into any language** is off.
+- The browser reports its own language, so anyone who may translate can request any language the service supports. Each new language is another paid translation of a post; **Translations per minute** limits how fast.
+
 ### Permissions
 
 | Permission | Default | Description |
 | --- | --- | --- |
-| Translate content (`fof-translate.translate`) | Guest | Translate into the reader's current forum language. |
+| Translate content (`fof-translate.translate`) | Guest | Translate into the reader's current forum language, and into their [browser language](#browser-language) when that is offered. |
 | Translate into any forum language (`fof-translate.translateAnyLanguage`) | Moderator | Pick any forum language the driver supports. |
 | Refresh cached translations (`fof-translate.refresh`) | Admin only | Force a fresh translation even when the cached one is current. Human-edited translations are never replaced. |
 
-While **Allow translating into any language** is on (the default), everyone with *Translate content* can also translate into any forum language. When it is off, readers without *Translate into any forum language* get a direct button when a translation into their current language is available. Administrators and groups with that permission, including moderators by default, can still see the language menu. Check the reader-facing behavior with a regular member or guest account.
+While **Allow translating into any language** is on (the default), everyone with *Translate content* can also translate into any forum language. When it is off, readers without *Translate into any forum language* get a direct button when a translation into their current language is available, or a menu of two when a different browser language is offered as well. Administrators and groups with that permission, including moderators by default, can still see the language menu. Check the reader-facing behavior with a regular member or guest account.
 
 ## Privacy and auditing
 
@@ -191,7 +204,7 @@ The migrations only copy data. They never change or delete what `ianm/translate`
 
 ### Behaviour change: target languages
 
-`ianm/translate` 1.x only ever offered the reader's current language, because of a bug. To limit regular readers to their own language in `fof/translate`, turn off **Allow translating into any language** and check which groups hold *Translate into any forum language*. See [Permissions](#permissions) for the administrator and moderator defaults.
+`ianm/translate` 1.x only ever offered the reader's current language, because of a bug. To limit regular readers to their own language in `fof/translate`, turn off **Allow translating into any language** leave **Languages offered to readers** on **Forum languages**, and check which groups hold *Translate into any forum language*. See [Permissions](#permissions) for the administrator and moderator defaults.
 
 ## Console commands
 

@@ -61,6 +61,8 @@ describe('post translation display', () => {
     await pending;
     render();
 
+    expect(root.querySelector('.TranslationBlock-content')?.getAttribute('dir')).toBe('ltr');
+
     const replacement = root.querySelector('.PostTranslation--inPlace');
     expect(Boolean(replacement)).toBe(canReplace);
     if (replacement) {

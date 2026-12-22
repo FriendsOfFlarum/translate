@@ -34,6 +34,7 @@ class ForumAttributesTest extends TestCase
         $this->assertTrue($attributes['fof-translate.canTranslate']);
         $this->assertFalse($attributes['fof-translate.canRefresh']);
         $this->assertSame(['en', 'de', 'fr'], $attributes['fof-translate.targetLanguages']);
+        $this->assertSame([], $attributes['fof-translate.browserLanguages']);
         $this->assertFalse($attributes['fof-translate.useNativeLocaleNames']);
     }
 

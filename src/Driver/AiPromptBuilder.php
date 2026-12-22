@@ -13,6 +13,7 @@ namespace FoF\Translate\Driver;
 
 use Flarum\Settings\SettingsRepositoryInterface;
 use FoF\Translate\Content\ContentProtector;
+use FoF\Translate\Translation\CommonLanguages;
 use Locale;
 
 /**
@@ -22,16 +23,6 @@ use Locale;
 class AiPromptBuilder
 {
     public const CONTEXT_MAX_CHARS = 2000;
-
-    protected const LANGUAGE_NAMES = [
-        'ar' => 'Arabic', 'bg' => 'Bulgarian', 'cs' => 'Czech', 'da' => 'Danish', 'de' => 'German',
-        'el' => 'Greek', 'en' => 'English', 'es' => 'Spanish', 'et' => 'Estonian', 'fa' => 'Persian',
-        'fi' => 'Finnish', 'fr' => 'French', 'he' => 'Hebrew', 'hi' => 'Hindi', 'hu' => 'Hungarian',
-        'id' => 'Indonesian', 'it' => 'Italian', 'ja' => 'Japanese', 'ko' => 'Korean', 'lt' => 'Lithuanian',
-        'lv' => 'Latvian', 'nb' => 'Norwegian Bokmål', 'nl' => 'Dutch', 'pl' => 'Polish', 'pt' => 'Portuguese',
-        'ro' => 'Romanian', 'ru' => 'Russian', 'sk' => 'Slovak', 'sl' => 'Slovenian', 'sv' => 'Swedish',
-        'th' => 'Thai', 'tr' => 'Turkish', 'uk' => 'Ukrainian', 'vi' => 'Vietnamese', 'zh' => 'Chinese',
-    ];
 
     public function __construct(
         protected SettingsRepositoryInterface $settings,
@@ -195,7 +186,7 @@ class AiPromptBuilder
             }
         }
 
-        return self::LANGUAGE_NAMES[$code] ?? $code;
+        return CommonLanguages::NAMES[$code] ?? $code;
     }
 
     protected function targetLanguageName(string $code): string

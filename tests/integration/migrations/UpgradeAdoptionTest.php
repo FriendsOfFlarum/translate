@@ -246,6 +246,11 @@ class UpgradeAdoptionTest extends TestCase
             $this->schema()->table($table, fn (Blueprint $blueprint) => $blueprint->index('detected_lang', "flarum_{$table}_detected_lang_index"));
         }
 
+        $this->schema()->table('post_translations', function (Blueprint $blueprint) {
+            $blueprint->dropIndex(['created_at']);
+            $blueprint->index('created_at', 'flarum_post_translations_created_at_index');
+        });
+
         /** @var ExtensionManager $manager */
         $manager = $this->app()->getContainer()->make(ExtensionManager::class);
         $manager->migrateDown($manager->getExtension('fof-translate'));

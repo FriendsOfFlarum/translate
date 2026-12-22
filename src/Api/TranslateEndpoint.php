@@ -19,9 +19,11 @@ use Flarum\User\User;
 use FoF\Polls\Poll;
 use FoF\Translate\Driver\DriverManager;
 use FoF\Translate\Event\TranslationRefreshed;
+use FoF\Translate\Model\AbstractTranslation;
 use FoF\Translate\Translation\TargetLanguages;
 use FoF\Translate\Translation\TranslationError;
 use FoF\Translate\Translation\TranslationService;
+use FoF\Translate\Usage\UsageRecorder;
 use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Support\Arr;
 use Tobyz\JsonApiServer\Exception\ResourceNotFoundException;
@@ -32,7 +34,10 @@ use Tobyz\JsonApiServer\Schema\Field\Field;
  * resolved through that resource's visibility scope (hidden => 404). POST, not GET: a
  * call can cost money, so it must not be triggerable cross-site or by prefetchers.
  *
- * Body: {"data": {"attributes": {"locale": "de", "refresh": false}}}
+ * Body: {"data": {"attributes": {"locale": "de", "refresh": false, "automatic": false}}}
+ *
+ * `automatic` marks a translation that another click brought along, such as each post of a
+ * whole discussion, so the usage report does not count it as a request for this subject.
  */
 abstract class TranslateEndpoint
 {
@@ -53,7 +58,7 @@ abstract class TranslateEndpoint
             static::assertSourceFieldVisible($context, 'contentHtml');
 
             return $service->translatePost($post, $locale, $refresh, $actor);
-        }, 'post-translations');
+        }, 'post-translations', UsageRecorder::POST);
     }
 
     public static function discussion(): Endpoint
@@ -62,7 +67,7 @@ abstract class TranslateEndpoint
             static::assertSourceFieldVisible($context, 'title');
 
             return $service->translateDiscussion($context->model, $locale, $refresh, $actor);
-        }, 'discussion-translations');
+        }, 'discussion-translations', UsageRecorder::DISCUSSION);
     }
 
     public static function poll(): Endpoint
@@ -74,18 +79,18 @@ abstract class TranslateEndpoint
             static::assertSourceFieldVisible($context, 'question');
 
             return $service->translatePoll($poll, $locale, $refresh, $actor);
-        }, 'poll-translations', ['options' => []]);
+        }, 'poll-translations', UsageRecorder::POLL, ['options' => []]);
     }
 
     /**
-     * @param callable(Context, TranslationService, string, bool, User): object $translate
+     * @param callable(Context, TranslationService, string, bool, User): AbstractTranslation $translate
      * @param array<string, array<string, mixed>> $include
      */
-    protected static function make(callable $translate, string $type, array $include = []): Endpoint
+    protected static function make(callable $translate, string $type, string $subjectType, array $include = []): Endpoint
     {
         return Endpoint::make(self::NAME)
             ->route('POST', '/{id}/translate')
-            ->action(function (Context $context) use ($translate) {
+            ->action(function (Context $context) use ($translate, $subjectType) {
                 $actor = $context->getActor();
 
                 // Global check (not against the subject), matching the forum's canTranslate flag.
@@ -107,6 +112,15 @@ abstract class TranslateEndpoint
                 $refresh = ! empty($attributes['refresh']) && $actor->can('fof-translate.refresh');
 
                 $translation = $translate($context, resolve(TranslationService::class), $locale, $refresh, $actor);
+
+                resolve(UsageRecorder::class)->record(
+                    $subjectType,
+                    (int) $context->model->getKey(),
+                    $locale,
+                    requested: ! $refresh && empty($attributes['automatic']),
+                    served: 1,
+                    translated: (int) $translation->newlyTranslated,
+                );
 
                 if ($refresh) {
                     resolve(Dispatcher::class)->dispatch(new TranslationRefreshed($context->model, $locale, $actor));

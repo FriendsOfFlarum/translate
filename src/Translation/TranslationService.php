@@ -255,6 +255,9 @@ class TranslationService
             }
 
             /** @var PollTranslation $row */
+            // Also when only an answer changed, which leaves the poll's own row alone.
+            $row->newlyTranslated = true;
+
             return $this->withOptions($row, $options, $optionRows);
         });
 
@@ -482,12 +485,16 @@ class TranslationService
 
         if ($row !== null) {
             $row->forceFill($values)->save();
+            $row->newlyTranslated = true;
 
             return $row;
         }
 
         try {
-            return $class::query()->create($key + $values);
+            $row = $class::query()->create($key + $values);
+            $row->newlyTranslated = true;
+
+            return $row;
         } catch (UniqueConstraintViolationException) {
             // Another request inserted first (e.g. the cache store has no locks).
             /** @var T $existing */
@@ -496,6 +503,8 @@ class TranslationService
             if (! $existing->isEdited()) {
                 $existing->forceFill($values)->save();
             }
+
+            $existing->newlyTranslated = true;
 
             return $existing;
         }

@@ -18,6 +18,7 @@ This is the successor to `ianm/translate`. If you are coming from it, read [Upgr
 - A glossary of terms that are never translated, such as your forum or product name.
 - Formatting (Markdown, BBCode, mentions, code) is preserved. Developers can protect custom BBCode too.
 - Per-user rate limiting to keep provider costs under control.
+- A **Usage** tab for admins: how many translations readers ask for, into which languages, and the posts and discussions in most demand.
 - Works with [flarum/gdpr](https://github.com/flarum/gdpr) (data export and erasure) and [flarum/audit](https://github.com/flarum/audit) (admin actions are logged).
 
 ## Installation
@@ -52,7 +53,7 @@ These drivers became the [AI](#ai) driver, which translates through Flarum's AI 
 
 ## Uninstalling
 
-Disabling the extension keeps all of its data. Uninstalling with **purge** from the admin panel removes everything fof/translate stores: the cached translations, the detected languages on posts and discussions, its permission grants, and every `fof-translate.*` setting, including API keys saved in the settings. API keys supplied through environment variables are not stored, so they are unaffected. Settings and grants left by `ianm/translate` are not touched.
+Disabling the extension keeps all of its data. Uninstalling with **purge** from the admin panel removes everything fof/translate stores: the cached translations, the usage counts, the detected languages on posts and discussions, its permission grants, and every `fof-translate.*` setting, including API keys saved in the settings. API keys supplied through environment variables are not stored, so they are unaffected. Settings and grants left by `ianm/translate` are not touched.
 
 ## Configuration
 
@@ -103,7 +104,7 @@ The AI driver has no key of its own: the AI extension holds the keys of its conn
 
 ### Other settings
 
-The settings page has a **Translation** tab and a **Language detection** tab, with the permissions on a tab of their own.
+The settings page has a **Translation** tab, a **Language detection** tab and a [**Usage**](#usage) tab, with the permissions on a tab of their own.
 
 | Setting | Default | Description |
 | --- | --- | --- |
@@ -136,6 +137,28 @@ With **Languages offered to readers** set to **Forum languages and the reader's 
 | Refresh cached translations (`fof-translate.refresh`) | Admin only | Force a fresh translation even when the cached one is current. Human-edited translations are never replaced. |
 
 While **Allow translating into any language** is on (the default), everyone with *Translate content* can also translate into any forum language. When it is off, readers without *Translate into any forum language* get a direct button when a translation into their current language is available, or a menu of two when a different browser language is offered as well. Administrators and groups with that permission, including moderators by default, can still see the language menu. Check the reader-facing behavior with a regular member or guest account.
+
+## Usage
+
+The **Usage** tab shows, for the last 7 days, 30 days or 12 months:
+
+- **Requests:** how often readers chose to translate something. Translating a whole discussion is one request, for the discussion.
+- **New translations:** how many translations the service made, and the share served from the cache instead.
+- **Most requested languages**, marking those without an enabled language pack.
+- **Most requested posts**, counting only the post's own translate button, and **most translated discussions**, counting translations of the whole discussion.
+
+What to know about the figures:
+
+- Counting starts when this version is installed. Translations already in the cache are shown as a total.
+- Showing a translation again without reloading the page is not another request, and neither is refreshing one. A reader who asks again on a later visit is counted again.
+- Failed translations are not counted, except that translating a whole discussion counts as soon as it is requested.
+- The figures are indicative: anyone who may translate can add to them by asking repeatedly, up to **Translations per minute**.
+- Only daily totals are stored, never who asked. Totals older than 12 months are deleted daily by `fof:translate:prune-usage`, which needs [Flarum's scheduler](https://docs.flarum.org/scheduler).
+- Posts and discussions you may not see, such as private ones, are left out of the lists but included in the totals.
+
+With [flarum/statistics](https://github.com/flarum/statistics) enabled, its dashboard widget also shows **Post translations**: posts translated into a language for the first time, including before the update.
+
+For the tokens the AI driver uses, see the AI extension's own **Usage** tab.
 
 ## Privacy and auditing
 
@@ -212,6 +235,7 @@ The migrations only copy data. They never change or delete what `ianm/translate`
 | --- | --- |
 | `php flarum fof:translate:detect` | Detects the language of existing posts and discussion titles locally. Makes no API calls. |
 | `php flarum fof:translate:prune` | Deletes translations into the content's own language, and poll translations whose poll no longer exists. |
+| `php flarum fof:translate:prune-usage` | Deletes [usage](#usage) counts older than 12 months. Runs daily through Flarum's scheduler. |
 | `php flarum fof:translate:repair-xml` | Finds post translations with corrupted formatting, such as those produced by the DeepL bug in `ianm/translate`, and marks them for re-translation. |
 
 **`fof:translate:detect`**

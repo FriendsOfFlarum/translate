@@ -90,6 +90,22 @@ describe('TranslationState', () => {
     expect(request.mock.calls[1][0]).toMatchObject({ body: { data: { attributes: { locale: 'en', refresh: true } } } });
   });
 
+  test('going back to an earlier language is not another counted request', async () => {
+    const post = makePost('9');
+    const request = jest
+      .spyOn(app, 'request')
+      .mockImplementation(((options: { body: any }) => Promise.resolve(translationPayload('9', options.body.data.attributes.locale))) as never);
+    const state = TranslationState.for<PostTranslation>(post, 'posts');
+
+    for (const locale of ['en', 'fr', 'en']) await state.translate(locale);
+
+    expect(request.mock.calls.map((call) => (call[0] as { body: any }).body.data.attributes)).toEqual([
+      { locale: 'en' },
+      { locale: 'fr' },
+      { locale: 'en', automatic: true },
+    ]);
+  });
+
   test('a failed request resets loading and restores the previous view', async () => {
     const post = makePost('5');
     const state = TranslationState.for<PostTranslation>(post, 'posts');

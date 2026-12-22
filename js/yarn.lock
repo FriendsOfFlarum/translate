@@ -1055,10 +1055,10 @@
   resolved "https://registry.yarnpkg.com/@discoveryjs/json-ext/-/json-ext-1.1.0.tgz#44b5ce3485e95235aca06e628eeaaa3c816bc4cc"
   integrity sha512-Xc3VhU02wqZ1HvHRJUwL09HkZSTvidqY5Ya0NXBSYOxAp+Ln9dcJr9fySI+CkONzP3PekQo9WdzCv0PGER/mOA==
 
-"@flarum/jest-config@^2.1.1":
-  version "2.1.1"
-  resolved "https://registry.yarnpkg.com/@flarum/jest-config/-/jest-config-2.1.1.tgz#7a7a010d66c75230e990183e13fecd10db204835"
-  integrity sha512-55+ILQTmwa2FvFLlkfgm1J65A0uC4u5BQqgijketNFl6s/dFfpyLd2XxbxQICroUHQtRphp1KU4zPNqn/8fUEg==
+"@flarum/jest-config@^2.2.0":
+  version "2.2.0"
+  resolved "https://registry.yarnpkg.com/@flarum/jest-config/-/jest-config-2.2.0.tgz#b6f42413ba67d457bb414c6f5a318155ff92c975"
+  integrity sha512-pVILNIBR8DHZ5GLHM8mM+TTsQhJgtiGUHHgbsMxuYZlEL2dPV16EM70eszTUAXb/d4zlQKjtUATrJ3+N0uw/Mg==
   dependencies:
     "@types/jest" "^29.2.2"
     babel-jest "^29.3.1"
@@ -1086,7 +1086,7 @@
     throttle-debounce "^3.0.1"
     ts-jest "^29.0.3"
     web-haptics "^0.0.6"
-    xslt-polyfill "^1.0.21"
+    xslt-polyfill "^1.0.38"
 
 "@flarum/prettier-config@^1.0.0":
   version "1.0.0"
@@ -2636,10 +2636,10 @@ flarum-tsconfig@^2.0.0:
     "@types/throttle-debounce" "^2.1.0"
     dayjs "^1.10.4"
 
-flarum-webpack-config@^3.1.0:
-  version "3.1.0"
-  resolved "https://registry.yarnpkg.com/flarum-webpack-config/-/flarum-webpack-config-3.1.0.tgz#8d5d2f2a7f36447428f6d1469cefb025321084ff"
-  integrity sha512-pFM2YC30Pj0yt+AU4bU7qFMagX5J3453xVpbCXmgmf7yAYXt8E/eK2bl7P4HM54T+224wUF+38M2mywO+sJt1Q==
+flarum-webpack-config@^3.1.0, flarum-webpack-config@^3.1.2:
+  version "3.1.2"
+  resolved "https://registry.yarnpkg.com/flarum-webpack-config/-/flarum-webpack-config-3.1.2.tgz#e2d14884ea264728878b643830a8010308c0db72"
+  integrity sha512-KRtIidLpXJXTeDn+01DyVqabiGXSS0k2o9hGQW0qglNuNIyuTHG3Hr9Xw0Mi0sDrCz5t/X0GRsFPzCE1P7fflA==
   dependencies:
     "@babel/core" "^7.29.6"
     "@babel/plugin-transform-object-assign" "^7.27.1"
@@ -4940,10 +4940,10 @@ xmlchars@^2.2.0:
   resolved "https://registry.yarnpkg.com/xmlchars/-/xmlchars-2.2.0.tgz#060fe1bcb7f9c76fe2a17db86a9bc3ab894210cb"
   integrity sha512-JZnDKK8B0RCDw84FNdDAIpZK+JuJw+s7Lz8nksI7SIuU3UXJJslUthsi+uWBUYOwPFwW7W7PRLRfUKpxjtjFCw==
 
-xslt-polyfill@^1.0.21:
-  version "1.0.33"
-  resolved "https://registry.yarnpkg.com/xslt-polyfill/-/xslt-polyfill-1.0.33.tgz#19d326caa5cc8a28ffa07fb367e6466ad20db290"
-  integrity sha512-GFKg8/M20hbSWLgEBa0ucs36Fhun1gcIymJTw5vz5Suao+00g0KV2/6M4HF5kJ4oB36PfIkHJCVgejPNs5ZMlw==
+xslt-polyfill@^1.0.38:
+  version "1.0.41"
+  resolved "https://registry.yarnpkg.com/xslt-polyfill/-/xslt-polyfill-1.0.41.tgz#47f5857fcf9eb90204d0eacd83fa1ff48618b323"
+  integrity sha512-ItgLuob0v5OWcp7he9QAkx/S4SsG+aQn995iDlUWn0axB+777yG3MCmqryZHdlS0AjSYJ7zZjkxh8sNoVK5bOQ==
 
 y18n@^5.0.5:
   version "5.0.8"

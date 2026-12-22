@@ -28,6 +28,11 @@ export default class TranslationState<T extends TranslationRecord = TranslationR
   readonly unavailable = new Set<string>();
 
   /**
+   * Locales the reader has asked for on this visit, each counted once in the usage report.
+   */
+  readonly requested = new Set<string>();
+
+  /**
    * Subject freshness when `translation` was fetched; a newer subject (e.g. an edited post) refetches.
    */
   protected fetchedFor: Date | null = null;
@@ -88,8 +93,9 @@ export default class TranslationState<T extends TranslationRecord = TranslationR
 
   /**
    * @param quiet Suppress the error alert: for translations the reader did not ask for directly.
+   * @param automatic Not what the reader clicked, so not counted as a request for this subject in the usage report.
    */
-  translate(locale: string, refresh = false, quiet = false): Promise<T | null> {
+  translate(locale: string, refresh = false, quiet = false, automatic = quiet): Promise<T | null> {
     if (this.loading) return Promise.resolve(null);
 
     if (!refresh) this.onTranslate?.(locale);
@@ -109,8 +115,9 @@ export default class TranslationState<T extends TranslationRecord = TranslationR
     this.showing = true;
     this.changed();
 
-    const attributes: { locale: string; refresh?: true } = { locale };
+    const attributes: { locale: string; refresh?: true; automatic?: true } = { locale };
     if (refresh) attributes.refresh = true;
+    if (automatic || this.requested.has(locale)) attributes.automatic = true;
 
     return app
       .request<any>({
@@ -122,6 +129,7 @@ export default class TranslationState<T extends TranslationRecord = TranslationR
       .then((payload) => {
         this.translation = app.store.pushPayload<T>(payload);
         this.fetchedFor = this.subject.freshness;
+        if (!automatic && !refresh) this.requested.add(locale);
         this.loading = false;
         this.changed();
 

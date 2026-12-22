@@ -20,8 +20,11 @@ use Flarum\Extend;
 use Flarum\Gdpr\Extend\UserData;
 use Flarum\Post\Event\Saving as PostSaving;
 use Flarum\Post\Post;
+use Flarum\Statistics\Extend\Statistics;
 use FoF\Polls\Api\Resource\PollResource;
 use FoF\Translate\Extend\TranslationDriver;
+use FoF\Translate\Model\PostTranslation;
+use Illuminate\Console\Scheduling\Event as ScheduledEvent;
 
 return [
     (new Extend\Frontend('forum'))
@@ -71,7 +74,8 @@ return [
         ->get('/fof-translate/deepl/glossaries', 'fof-translate.deepl.glossaries', Api\Controller\ListDeepLGlossariesController::class)
         ->get('/fof-translate/detection', 'fof-translate.detection.counts', Api\Controller\DetectionCountsController::class)
         ->post('/fof-translate/detection', 'fof-translate.detection.run', Api\Controller\RunDetectionController::class)
-        ->post('/fof-translate/drivers/{name}/test', 'fof-translate.drivers.test', Api\Controller\TestDriverController::class),
+        ->post('/fof-translate/drivers/{name}/test', 'fof-translate.drivers.test', Api\Controller\TestDriverController::class)
+        ->get('/fof-translate/usage', 'fof-translate.usage', Api\Controller\ShowUsageController::class),
 
     (new Extend\ThrottleApi())
         ->set('fof-translate.translate', Api\TranslateThrottler::class),
@@ -79,6 +83,10 @@ return [
     (new Extend\Console())
         ->command(Console\DetectLanguagesCommand::class)
         ->command(Console\PruneCommand::class)
+        ->command(Console\PruneUsageCommand::class)
+        ->schedule(Console\PruneUsageCommand::class, function (ScheduledEvent $event): void {
+            $event->daily();
+        })
         ->command(Console\RepairXmlCommand::class),
 
     (new Extend\Settings())
@@ -118,6 +126,10 @@ return [
 
             (new Extend\Event())
                 ->subscribe(Listener\MarkPollTranslationsStale::class),
+        ])
+        ->whenExtensionEnabled('flarum-statistics', fn () => [
+            (new Statistics())
+                ->entity('post_translations', fn () => PostTranslation::query(), 'created_at'),
         ])
         ->whenExtensionEnabled('flarum-gdpr', fn () => [
             (new UserData())

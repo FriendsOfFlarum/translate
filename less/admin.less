@@ -175,3 +175,115 @@
     color: var(--control-warning-bg, var(--muted-color));
   }
 }
+
+.FofTranslateUsage {
+  .helpText {
+    margin: 0;
+  }
+}
+
+.FofTranslateUsage-period {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.FofTranslateUsage-totals {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+  margin: 0 0 24px;
+}
+
+.FofTranslateUsage-total {
+  padding: 14px 16px;
+  border: 1px solid var(--control-bg);
+  border-radius: var(--border-radius);
+
+  dd {
+    margin: 0;
+  }
+}
+
+.FofTranslateUsage-value {
+  font-size: 26px;
+  font-weight: bold;
+  line-height: 1.4;
+}
+
+.FofTranslateUsage-chart {
+  margin: 0 0 24px;
+}
+
+.FofTranslateUsage-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 120px;
+  border-bottom: 1px solid var(--control-bg);
+}
+
+.FofTranslateUsage-bar {
+  flex: 1;
+  min-width: 0;
+  border-radius: 2px 2px 0 0;
+  background: var(--primary-color);
+}
+
+.FofTranslateUsage-axis {
+  display: flex;
+  justify-content: space-between;
+  margin: 4px 0 8px;
+  color: var(--muted-color);
+  font-size: 12px;
+}
+
+.FofTranslateUsage-tables {
+  display: grid;
+  gap: 24px;
+  margin-bottom: 24px;
+}
+
+.FofTranslateUsage-table {
+  width: 100%;
+  margin-bottom: 6px;
+  border-collapse: collapse;
+
+  caption {
+    padding: 0 0 6px;
+    color: var(--heading-color);
+    font-weight: bold;
+    text-align: start;
+  }
+
+  th,
+  td {
+    padding: 8px 0;
+    border-bottom: 1px solid var(--control-bg);
+    text-align: start;
+    overflow-wrap: anywhere;
+  }
+
+  th {
+    color: var(--muted-color);
+    font-size: 12px;
+  }
+
+  .FofTranslateUsage-number {
+    width: 1%;
+    padding-inline-start: 16px;
+    text-align: end;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.FofTranslateUsage-noPack {
+  margin-inline-start: 8px;
+  padding: 1px 6px;
+  border-radius: var(--border-radius);
+  background: var(--control-bg);
+  color: var(--control-color);
+  font-size: 11px;
+}

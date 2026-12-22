@@ -198,4 +198,84 @@ describe('translating a whole thread from the hero', () => {
 
     expect(request.mock.calls.map((call) => (call[0] as { url: string }).url).filter((url) => !BULK.test(url))).toHaveLength(3);
   });
+
+  describe('counting the click', () => {
+    /** URLs of the requests the server would count, given which requests fail. */
+    function counting(fails: (url: string) => boolean = () => false) {
+      const request = jest.spyOn(app, 'request').mockImplementation(((options: { url: string; body: any }) =>
+        fails(options.url) ? Promise.reject({ status: 422 }) : Promise.resolve(payloadFor(options.url, options.body.data.attributes.locale))) as never);
+
+      return () => {
+        const urls = request.mock.calls
+          .map((call) => call[0] as { url: string; body: any })
+          .filter((options) => !options.body.data.attributes.automatic && !fails(options.url))
+          .map((options) => options.url);
+        request.mockClear();
+
+        return urls;
+      };
+    }
+
+    const lookupUrl = (d: Discussion) => `http://localhost/api/discussions/${d.id()}/translations`;
+    const titleUrl = (d: Discussion) => `http://localhost/api/discussions/${d.id()}/translate`;
+
+    function thread(length = 2) {
+      const d = discussion('de');
+      Array.from({ length }, (_, i) => post(d, i + 1, 'de'));
+
+      return d;
+    }
+
+    test('once per language, however many lookups and posts it takes', async () => {
+      const d = thread(60);
+      const counted = counting();
+
+      await translateThread(d, 'en');
+      expect(counted()).toEqual([lookupUrl(d)]);
+
+      closeThread(d);
+      await translateThread(d, 'en');
+      expect(counted()).toEqual([]);
+
+      await translateThread(d, 'fr');
+      expect(counted()).toEqual([lookupUrl(d)]);
+    });
+
+    test('also when only the posts can be translated', async () => {
+      const d = thread();
+      const counted = counting((url) => url === titleUrl(d));
+
+      await translateThread(d, 'en');
+      expect(counted()).toEqual([lookupUrl(d)]);
+    });
+
+    test('by the title when the lookup fails', async () => {
+      const d = thread();
+      const counted = counting((url) => BULK.test(url));
+
+      await translateThread(d, 'en');
+      expect(counted()).toEqual([titleUrl(d)]);
+    });
+
+    test('on a later try when everything failed', async () => {
+      const d = thread();
+
+      counting(() => true);
+      await translateThread(d, 'en');
+      jest.restoreAllMocks();
+
+      const counted = counting();
+      await translateThread(d, 'en');
+      expect(counted()).toEqual([lookupUrl(d)]);
+    });
+
+    test('once for a double click, which sends nothing twice', async () => {
+      const d = thread();
+      const counted = counting();
+
+      await Promise.all([translateThread(d, 'en'), translateThread(d, 'en')]);
+      expect(app.request).toHaveBeenCalledTimes(4);
+      expect(counted()).toEqual([lookupUrl(d)]);
+    });
+  });
 });

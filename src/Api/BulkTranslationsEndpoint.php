@@ -21,6 +21,7 @@ use FoF\Translate\Model\DiscussionTranslation;
 use FoF\Translate\Model\PostTranslation;
 use FoF\Translate\Translation\TargetLanguages;
 use FoF\Translate\Translation\TranslationError;
+use FoF\Translate\Usage\UsageRecorder;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Arr;
 
@@ -28,8 +29,9 @@ use Illuminate\Support\Arr;
  * `POST /discussions/{id}/translations`, body {"data": {"attributes": {"locale": "en", "posts": ["1", "2"]}}}.
  *
  * Returns, in one response, every cached and current translation of the thread the reader
- * may see: the title and the requested posts. It is a read: it never calls a provider, so
+ * may see: the title and the requested posts. It never calls a provider, so
  * the client translates whatever is missing through the per-item translate endpoints.
+ * Unless `automatic`, it counts as one request for the discussion, whatever it finds.
  * Mounted on the discussion resource, so the discussion passes its visibility scope first.
  */
 abstract class BulkTranslationsEndpoint
@@ -55,16 +57,27 @@ abstract class BulkTranslationsEndpoint
                 $attributes = (array) Arr::get($context->body(), 'data.attributes', []);
                 $locale = $attributes['locale'] ?? null;
 
-                // Not resolving: a read never reaches the provider, not even for its language list.
+                // Not resolving: this endpoint never reaches the provider, not even for its language list.
                 if (! is_string($locale) || ! resolve(TargetLanguages::class)->allows($actor, $context->request->getAttribute('locale'), $locale)) {
                     throw TranslationError::make(TranslationError::UNSUPPORTED_LOCALE);
                 }
 
                 $ids = array_slice(array_values(array_filter(array_map('intval', (array) ($attributes['posts'] ?? [])))), 0, self::MAX_POSTS);
 
+                $title = static::title($context, $discussion, $locale);
+                $posts = static::posts($context, $discussion, $ids, $locale);
+
+                resolve(UsageRecorder::class)->record(
+                    UsageRecorder::DISCUSSION,
+                    $discussion->id,
+                    $locale,
+                    requested: empty($attributes['automatic']),
+                    served: count($title) + count($posts),
+                );
+
                 return [
-                    'discussion-translations' => static::title($context, $discussion, $locale),
-                    'post-translations' => static::posts($context, $discussion, $ids, $locale),
+                    'discussion-translations' => $title,
+                    'post-translations' => $posts,
                 ];
             })
             ->response(fn (Context $context, array $translations) => JsonApiResponse::many($context, $translations));

@@ -6,6 +6,7 @@ import DriverNotice from './components/DriverNotice';
 import DriverSettings from './components/DriverSettings';
 import GlossaryEditor from './components/GlossaryEditor';
 import LanguageDetection from './components/LanguageDetection';
+import UsageReport from './components/UsageReport';
 import { driverName } from './components/driverLabels';
 import { AI_DRIVER, drivers, findDriver, RECOMMENDED_DRIVER } from './components/drivers';
 import type Mithril from 'mithril';
@@ -54,6 +55,12 @@ export default [
         help: app.translator.trans('fof-translate.admin.sections.detection.description', {}, true),
         link: app.route('extension', { id: 'fof-translate', tab: 'detection' }),
       },
+      {
+        id: 'fof-translate.usage',
+        label: app.translator.trans('fof-translate.admin.sections.usage.label', {}, true),
+        help: app.translator.trans('fof-translate.admin.sections.usage.description', {}, true),
+        link: app.route('extension', { id: 'fof-translate', tab: 'usage' }),
+      },
     ])
     .tab(
       () => ({
@@ -70,6 +77,14 @@ export default [
         icon: 'fas fa-magnifying-glass',
       }),
       10
+    )
+    .tab(
+      () => ({
+        id: 'usage',
+        label: app.translator.trans('fof-translate.admin.tabs.usage'),
+        icon: 'fas fa-chart-bar',
+      }),
+      5
     )
     .section(
       () => ({
@@ -108,6 +123,16 @@ export default [
         icon: 'fas fa-magnifying-glass',
         label: app.translator.trans('fof-translate.admin.sections.detection.label'),
         description: app.translator.trans('fof-translate.admin.sections.detection.description'),
+      }),
+      10
+    )
+    .section(
+      () => ({
+        id: 'usage',
+        tab: 'usage',
+        icon: 'fas fa-chart-bar',
+        label: app.translator.trans('fof-translate.admin.sections.usage.label'),
+        description: app.translator.trans('fof-translate.admin.sections.usage.description'),
       }),
       10
     )
@@ -213,6 +238,13 @@ export default [
       },
       30,
       'detection'
+    )
+    .customSetting(
+      function (this: ExtensionPage) {
+        return <UsageReport page={this} />;
+      },
+      10,
+      'usage'
     )
     .permission(
       () => ({

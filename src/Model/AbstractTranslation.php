@@ -36,6 +36,9 @@ abstract class AbstractTranslation extends AbstractModel
 
     protected $guarded = ['id'];
 
+    /** Whether this request had it translated, rather than finding it cached. */
+    public bool $newlyTranslated = false;
+
     protected $casts = [
         'id' => 'integer',
         'update_needed' => 'boolean',

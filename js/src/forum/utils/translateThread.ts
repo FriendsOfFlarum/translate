@@ -18,6 +18,11 @@ export const THREAD_CONCURRENCY = 3;
 export const BULK_LOOKUP_SIZE = 50;
 
 /**
+ * Threads whose lookup is under way, and into which language: the button is not disabled yet, so it can be clicked again.
+ */
+const lookingUp = new WeakMap<Discussion, string>();
+
+/**
  * The thread's loaded comment posts the hero's translate action covers, in thread
  * order: the ones a post's own translate button would offer `locale` for, and that
  * are not already showing it. Posts loaded later (by scrolling) are not included.
@@ -38,27 +43,36 @@ export function threadPostsToTranslate(discussion: Discussion, locale: string): 
     .sort((a, b) => (a.number() ?? 0) - (b.number() ?? 0));
 }
 
+interface CachedThread {
+  title: boolean;
+  posts: Set<Post>;
+  /** Whether the server received the first lookup, the one that counts the reader's click. */
+  counted: boolean;
+}
+
 /**
  * Every cached, current translation of the thread, in as few requests as the endpoint
  * allows, adopted straight into the title's and posts' states. Returns what was found; a
  * failed lookup finds nothing, so its posts are then translated individually.
  */
-async function adoptCached(discussion: Discussion, locale: string, posts: Post[]): Promise<{ title: boolean; posts: Set<Post> }> {
-  const found = { title: false, posts: new Set<Post>() };
+async function adoptCached(discussion: Discussion, locale: string, posts: Post[], automatic: boolean): Promise<CachedThread> {
+  const found: CachedThread = { title: false, posts: new Set<Post>(), counted: false };
   const byId = new Map(posts.map((post) => [post.id(), post]));
 
   // At least one lookup, which also carries the title.
   const batches: Post[][] = [];
   for (let i = 0; i < Math.max(posts.length, 1); i += BULK_LOOKUP_SIZE) batches.push(posts.slice(i, i + BULK_LOOKUP_SIZE));
 
-  const lookup = async (batch: Post[]) => {
+  const lookup = async (batch: Post[], index: number) => {
+    const attributes = { locale, posts: batch.map((post) => post.id()), ...(automatic || index > 0 ? { automatic: true } : {}) };
+
     let records: unknown;
 
     try {
       const payload = await app.request<any>({
         method: 'POST',
         url: `${app.forum.attribute<string>('apiUrl')}/discussions/${discussion.id()}/translations`,
-        body: { data: { attributes: { locale, posts: batch.map((post) => post.id()) } } },
+        body: { data: { attributes } },
         errorHandler: () => {},
       });
 
@@ -66,6 +80,8 @@ async function adoptCached(discussion: Discussion, locale: string, posts: Post[]
     } catch {
       return;
     }
+
+    if (index === 0) found.counted = true;
 
     for (const record of Array.isArray(records) ? records : []) {
       if (record instanceof DiscussionTranslation) {
@@ -97,8 +113,16 @@ export async function translateThread(discussion: Discussion, locale: string): P
   const posts = threadPostsToTranslate(discussion, locale);
 
   if (!needsTitle && !posts.length) return;
+  if (lookingUp.get(discussion) === locale) return;
 
-  const cached = await adoptCached(discussion, locale, posts);
+  // Like a post's own button, reopening a thread in the same language is not another request.
+  const automatic = title.requested.has(locale);
+
+  lookingUp.set(discussion, locale);
+  const cached = await adoptCached(discussion, locale, posts, automatic);
+  lookingUp.delete(discussion);
+
+  if (cached.counted) title.requested.add(locale);
 
   let failed = 0;
   const queue: Array<() => Promise<unknown>> = posts
@@ -109,8 +133,9 @@ export async function translateThread(discussion: Discussion, locale: string): P
       if (!translation) failed++;
     });
 
-  // The title goes first, within the same limit; it is what the reader clicked, so its errors are not quiet.
-  if (needsTitle && !cached.title) queue.unshift(() => title.translate(locale));
+  // The title goes first, within the same limit; it is what the reader clicked, so its errors are not quiet,
+  // and it counts the click if the lookup failed.
+  if (needsTitle && !cached.title) queue.unshift(() => title.translate(locale, false, false, automatic || cached.counted));
 
   const worker = async () => {
     for (let job = queue.shift(); job; job = queue.shift()) await job();

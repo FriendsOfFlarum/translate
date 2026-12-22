@@ -30,7 +30,8 @@
         "stichoza/google-translate-php": "^5.3.5"
     },
     "conflict": {
-        "ianm/translate": "*"
+        "ianm/translate": "*",
+        "flarum/statistics": "<2.0.0-stable"
     },
     "authors": [
         {
@@ -57,7 +58,8 @@
                 "flarum/ai",
                 "fof/polls",
                 "flarum/gdpr",
-                "flarum/audit"
+                "flarum/audit",
+                "flarum/statistics"
             ]
         },
         "flarum-cli": {
@@ -118,7 +120,8 @@
         "flarum/gdpr": "^2.1.0-beta.3",
         "flarum/audit": "^2.1.0-beta.3",
         "flarum/mentions": "^2.1.0-beta.3",
-        "flarum/ai": "^2.1.0-beta.3"
+        "flarum/ai": "^2.1.0-beta.3",
+        "flarum/statistics": "^2.1.0-beta.3"
     },
     "config": {
         "allow-plugins": {
